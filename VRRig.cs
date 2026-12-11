@@ -10,6 +10,7 @@ using GorillaNetworking;
 using GorillaTag.Cosmetics;
 using GorillaTag.CosmeticSystem;
 using GorillaTagScripts;
+using GorillaTagScripts.Subscription;
 using KID.Model;
 using Newtonsoft.Json;
 using Photon.Pun;
@@ -513,6 +514,9 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	public GameObject vStumpReturnWatch;
 
 	public GameObject rankedTimerWatch;
+
+	[SerializeField]
+	private VIMGiftWatch vimGiftWatch;
 
 	public SuperInfectionHandDisplay superInfectionHand;
 
@@ -1036,6 +1040,10 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		}
 		private set
 		{
+			if (value != showGoldNameTag)
+			{
+				GorillaScoreboardTotalUpdater.SetScoreboardsDirty();
+			}
 			showGoldNameTag = value;
 		}
 	}
@@ -2034,7 +2042,8 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			rightHand.netSyncPos.ClearPredictedMotion();
 			velocityHistoryList.Clear();
 		}
-		if ((packedFields & 0x400000) != 0 && SubscriptionManager.GetSubscriptionDetails(this).active)
+		ShowGoldNameTag = (packedFields & 0x400000) != 0;
+		if (showGoldNameTag && SubscriptionManager.GetSubscriptionDetails(this).active)
 		{
 			playerText1.color = SubscriptionManager.SUBSCRIBER_NAME_COLOR;
 		}
@@ -3623,7 +3632,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	{
 		if (isOfflineVRRig)
 		{
-			showGoldNameTag = SubscriptionManager.IsLocalSubscribed() && PlayerPrefs.GetInt(SubscriptionManager.GetSubsFeatureKey(SubscriptionManager.SubscriptionFeatures.GoldenName)) > 0;
+			ShowGoldNameTag = SubscriptionManager.IsLocalSubscribed() && PlayerPrefs.GetInt(SubscriptionManager.GetSubsFeatureKey(SubscriptionManager.SubscriptionFeatures.GoldenName)) > 0;
 			if (showGoldNameTag)
 			{
 				playerText1.color = SubscriptionManager.SUBSCRIBER_NAME_COLOR;
@@ -3708,6 +3717,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			_rankedInfoUpdated = false;
 			TemporaryCosmeticEffects.Clear();
 			m_sentRankedScore = false;
+			showGoldNameTag = false;
 			displacementZone = null;
 			renderTransformDisplaced = false;
 			renderTransform.localPosition = cachedRenderTransformPos;
@@ -4119,6 +4129,14 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		}
 	}
 
+	public void EnableVimGiftWatch(bool on)
+	{
+		if (vimGiftWatch != null && vimGiftWatch.gameObject.activeSelf != on)
+		{
+			vimGiftWatch.gameObject.SetActive(on);
+		}
+	}
+
 	public void EnableRankedTimerWatch(bool on)
 	{
 		if (rankedTimerWatch != null && rankedTimerWatch.activeSelf != on)
@@ -4387,11 +4405,16 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			return componentInParent;
 		}
 		PickupableCosmetic componentInParent2 = component.GetComponentInParent<PickupableCosmetic>(includeInactive: true);
-		if (!(componentInParent2 != null))
+		if (componentInParent2 != null)
 		{
-			return null;
+			return componentInParent2.OwnerRig;
 		}
-		return componentInParent2.OwnerRig;
+		FreeHoverboardInstance componentInParent3 = component.GetComponentInParent<FreeHoverboardInstance>(includeInactive: true);
+		if (componentInParent3 != null)
+		{
+			return componentInParent3.OwnerRig;
+		}
+		return null;
 	}
 
 	private IList<KeyValueStringPair> buildEntries()
